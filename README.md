@@ -2,6 +2,8 @@
 
 **Capstone Project Asah 2026 · Tim A26-CS253** · Bagian AE: prediksi permintaan 3 hari per menu, Smart Stock Advisor, Generative AI Business Insight, dan REST API (FastAPI).
 
+> 👉 **Tim Full-Stack (deploy & integrasi): mulai dari [`docs/PANDUAN_FS.md`](docs/PANDUAN_FS.md)** — langkah deploy, environment variables, contoh pemanggilan dari backend, dan penanganan error. Sisa README ini adalah dokumentasi teknis AE (data, model, evaluasi).
+
 > ⚠️ **Data simulasi.** Seluruh angka berasal dari data simulasi DS (Kaggle *Coffee Shop Sales*, `store_id = 5`, dipetakan ke 30 menu Warkop Segoro 401), **bukan** transaksi riil. Hasil hanya untuk demonstrasi MVP dan tidak boleh dijadikan dasar belanja stok riil sebelum divalidasi pemilik usaha dengan data operasional minimal 2–4 minggu.
 
 ## 1. Pengguna sasaran dan kondisi sebelum solusi
