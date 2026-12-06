@@ -41,16 +41,17 @@ Repo DS: https://github.com/Luth06/segoro401-data-science
 |:--|--:|--:|--:|
 | Baseline DS: 3 × rolling-7 | 9,60 | 10,91 | 14,25 |
 | Baseline: 3 × rata-rata 14 hari | 9,11 | 9,95 | 13,17 |
-| Ridge DS dry-run (replikasi)¹ | – | 10,61 | 13,61 |
+| Ridge DS dry-run (replikasi persis: fitur DS + one-hot menu)¹ | 8,96 | 9,53 | 12,45 |
+| Ridge DS tanpa one-hot menu (ablation) | – | 10,61 | 13,61 |
 | LightGBM, target absolut, fitur menu | – | 10,24 | 13,68 |
 | Ridge, target relatif, fitur menu | 9,12 | 9,67 | 12,88 |
 | LightGBM, target relatif, fitur menu | 9,26 | 9,75 | 12,85 |
 | Ridge, target relatif, fitur menu+toko | 8,86 | 9,84 | 12,71 |
 | **LightGBM, target relatif, fitur menu+toko (dipilih)** | **7,83** | **9,13** | **11,70** |
 
-Model dipilih **berdasarkan CV, bukan test**. Dibanding baseline DS: MAE −16,3%, RMSE −17,8%; dibanding baseline naif terbaik (rata-rata 14 hari): MAE −8,3%. Laporan lengkap (WAPE, bias, interval): [`docs/model_report.md`](docs/model_report.md), `models/metrics.json`.
+Model dipilih **berdasarkan CV, bukan test**. Dibanding baseline DS: MAE −16,3%, RMSE −17,8%; dibanding Ridge DS: MAE −4,2%, RMSE −6,0%; dibanding baseline naif terbaik (rata-rata 14 hari): MAE −8,3%. Laporan lengkap (WAPE, bias, interval): [`docs/model_report.md`](docs/model_report.md), `models/metrics.json`.
 
-¹ *Catatan jujur:* DS melaporkan Ridge dry-run MAE 9,53 / RMSE 12,45, tetapi mengikuti prosedur notebook DS dari CSV yang sama kami mendapatkan 10,61 / 13,61 (uji kebocoran data test bukan penyebabnya). Baseline DS (10,91 / 14,25) terreproduksi persis. Angka 10,61 yang dipakai sebagai pembanding; selisih ini perlu dikonfirmasi ke tim DS.
+¹ Angka Ridge DS dry-run (MAE 9,53 / RMSE 12,45; notebook DS v7 sub-bab 4.7) **berhasil kami reproduksi persis** dari `data/simulasi_agregasi_harian_ae_warkop_segoro401.csv`. Ridge itu memakai 11 fitur kalender/lag/rolling (`shift(1)`) **ditambah one-hot `menu_id`**; tanpa one-hot hasilnya 10,61 / 13,61. Catatan: README DS hanya menyebut "fitur kalender + lag/rolling", dan salinan CSV di `notebooks/` (DS) berbeda isi dari `data/` (baseline di salinan itu 10,97 / 14,27, tidak sama dengan klaim DS); yang dipakai di sini adalah `data/`.
 
 **Tiga tingkat model sesuai kelengkapan input:** (1) riwayat semua menu ≥ 14 hari → LightGBM sadar-toko; (2) satu menu ≥ 14 hari → rata-rata 14 hari × 3 (terbaik menurut CV untuk satu menu; model ML satu-menu tidak mengalahkannya di CV); (3) 7–13 hari → rata-rata sederhana tanpa interval; < 7 hari → **ditolak**, tidak ada prediksi palsu.
 

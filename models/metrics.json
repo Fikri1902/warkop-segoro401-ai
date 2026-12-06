@@ -126,9 +126,24 @@
     },
     "ridge_ds_dryrun_replicated": {
       "kind": "ridge",
-      "feature_set": "fitur DS (shift(1))",
-      "note": "Replikasi prosedur notebook DS (alpha=10, closed-form). DS melaporkan MAE 9,53 / RMSE 12,45; hasil replikasi ini berbeda.",
+      "feature_set": "fitur DS (shift(1)) + one-hot menu_id",
+      "note": "Replikasi persis notebook DS (alpha=10, closed-form, one-hot menu_id). Hasil identik dengan klaim DS (MAE 9,53 / RMSE 12,45). Tidak dipakai produksi: bergantung pada fitur DS shift(1) dan identitas menu.",
       "n_test": 1020,
+      "cv_mae": 8.956,
+      "cv_mae_per_fold": [
+        8.087,
+        9.039,
+        9.743
+      ],
+      "mae": 9.5294,
+      "rmse": 12.452,
+      "wape_pct": 18.62,
+      "bias": -1.035
+    },
+    "ridge_ds_without_menu_onehot": {
+      "kind": "ridge",
+      "feature_set": "fitur DS (shift(1)) tanpa one-hot menu_id",
+      "note": "Ablation: Ridge DS tanpa one-hot menu_id. Menunjukkan kontribusi identitas menu.",
       "mae": 10.612,
       "rmse": 13.605,
       "wape_pct": 20.74,
@@ -208,7 +223,7 @@
     "vs_baseline_ds_mae_pct": 16.3,
     "vs_baseline_ds_rmse_pct": 17.83,
     "vs_best_naive_mean14_mae_pct": 8.27,
-    "vs_ridge_ds_replicated_mae_pct": 13.99
+    "vs_ridge_ds_replicated_mae_pct": 4.21
   },
   "tier1_feature_importance_gain_pct": {
     "menu_share_store14": 29.17,

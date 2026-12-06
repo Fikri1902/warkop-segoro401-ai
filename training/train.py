@@ -243,20 +243,40 @@ def main(data_dir: Path, out_dir: Path) -> None:
         "kind": "lgbm", "feature_set": "menu_only", "best_params": selected["lgbm_menu"]["params"],
         "note": "Target absolut (bukan rasio). Pembanding ablation: tidak dipakai produksi.", **metrics(yt, p_abs),
     }
-    # (b) Replikasi Ridge dry-run DS (fitur DS apa adanya, tanpa scaling, closed-form alpha=10)
+    # (b) Replikasi PERSIS Ridge dry-run DS (notebook v7 sub-bab 4.7): 11 fitur kalender/lag/rolling (shift(1))
+    #     + one-hot menu_id, tanpa scaling, closed-form L2 alpha=10 dengan intercept tidak dipenalti.
+    #     (Replikasi awal kami tanpa one-hot menu_id memberi 10,61 / 13,61; one-hot inilah yang menjelaskan selisihnya.)
     ds_feats = ["day_of_week", "is_weekend", "day_of_month", "month", "lag_1", "lag_2", "lag_3", "lag_7", "rolling_mean_3", "rolling_mean_7", "rolling_std_7"]
     raw = pd.read_csv(data_dir / "simulasi_agregasi_harian_ae_warkop_segoro401.csv", parse_dates=["date"]).sort_values(["menu_id", "date"]).reset_index(drop=True)
-    X = np.c_[np.ones(len(raw)), raw[ds_feats].to_numpy(float)]
+    Xds = pd.concat([raw[ds_feats], pd.get_dummies(raw["menu_id"], prefix="menu", dtype=float)], axis=1)
+    Xb_ds = np.c_[np.ones(len(raw)), Xds.to_numpy(float)]
+    Xb_num = np.c_[np.ones(len(raw)), raw[ds_feats].to_numpy(float)]
     yy = raw["target_next_3d_qty"].to_numpy(float)
     trm = (raw["is_valid_3d_train"] == 1).to_numpy()
     tem = ((raw["split"] == "test") & (raw["is_valid_3d_eval"] == 1)).to_numpy()
-    pen = np.eye(X.shape[1]); pen[0, 0] = 0
-    w = np.linalg.solve(X[trm].T @ X[trm] + 10.0 * pen, X[trm].T @ yy[trm])
-    p_ds = np.clip(X[tem] @ w, 0, None)
+
+    def ds_ridge(Xb, fit_mask, pred_mask):
+        pen = np.eye(Xb.shape[1]); pen[0, 0] = 0
+        w = np.linalg.solve(Xb[fit_mask].T @ Xb[fit_mask] + 10.0 * pen, Xb[fit_mask].T @ yy[fit_mask])
+        return np.clip(Xb[pred_mask] @ w, 0, None)
+
+    p_ds = ds_ridge(Xb_ds, trm, tem)
+    p_ds_nooh = ds_ridge(Xb_num, trm, tem)
+    # CV pada lipatan & baris yang sama dengan kandidat lain (riwayat >= 14 hari, jendela target di dalam train)
+    hist_ok = (raw["date"] >= raw["date"].min() + pd.Timedelta(days=MIN_HISTORY_DAYS - 1)).to_numpy()
+    cv_ds = []
+    for a, b in folds:
+        f_trn = trm & hist_ok & (raw["date"] <= a - pd.Timedelta(days=HORIZON_DAYS + 1)).to_numpy()
+        f_val = trm & hist_ok & (raw["date"] >= a).to_numpy() & (raw["date"] <= b).to_numpy()
+        cv_ds.append(mae(yy[f_val] - ds_ridge(Xb_ds, f_trn, f_val)))
     cand_report["ridge_ds_dryrun_replicated"] = {
-        "kind": "ridge", "feature_set": "fitur DS (shift(1))",
-        "note": "Replikasi prosedur notebook DS (alpha=10, closed-form). DS melaporkan MAE 9,53 / RMSE 12,45; hasil replikasi ini berbeda.",
-        "n_test": int(tem.sum()), **metrics(yy[tem], p_ds),
+        "kind": "ridge", "feature_set": "fitur DS (shift(1)) + one-hot menu_id",
+        "note": "Replikasi persis notebook DS (alpha=10, closed-form, one-hot menu_id). Hasil identik dengan klaim DS (MAE 9,53 / RMSE 12,45). Tidak dipakai produksi: bergantung pada fitur DS shift(1) dan identitas menu.",
+        "n_test": int(tem.sum()), "cv_mae": round(float(np.mean(cv_ds)), 3), "cv_mae_per_fold": [round(x, 3) for x in cv_ds], **metrics(yy[tem], p_ds),
+    }
+    cand_report["ridge_ds_without_menu_onehot"] = {
+        "kind": "ridge", "feature_set": "fitur DS (shift(1)) tanpa one-hot menu_id",
+        "note": "Ablation: Ridge DS tanpa one-hot menu_id. Menunjukkan kontribusi identitas menu.", **metrics(yy[tem], p_ds_nooh),
     }
     report["candidates"] = cand_report
 
@@ -379,7 +399,8 @@ def write_markdown_report(report: dict, path: Path, train_label_end, first_test_
     row("Baseline DS: 3 x rolling-7 (shift(1))", b["baseline_ds_rolling7_shift1"], b["baseline_ds_rolling7_shift1"]["cv_mae"])
     row("Baseline: 3 x rata-rata 7 hari (hari t ikut)", b["baseline_mean7"], b["baseline_mean7"]["cv_mae"])
     row("Baseline: 3 x rata-rata 14 hari", b["baseline_mean14"], b["baseline_mean14"]["cv_mae"])
-    row("Ridge DS dry-run (replikasi, fitur DS)", c["ridge_ds_dryrun_replicated"])
+    row("Ridge DS dry-run (replikasi persis: fitur DS + one-hot menu)", c["ridge_ds_dryrun_replicated"], c["ridge_ds_dryrun_replicated"]["cv_mae"])
+    row("Ridge DS tanpa one-hot menu (ablation)", c["ridge_ds_without_menu_onehot"])
     row("LightGBM, target ABSOLUT, fitur menu", c["lgbm_menu_absolute_target"])
     row("Ridge, target relatif, fitur menu", c["ridge_menu"], c["ridge_menu"]["cv_mae"])
     row("LightGBM, target relatif, fitur menu", c["lgbm_menu"], c["lgbm_menu"]["cv_mae"])
@@ -413,8 +434,10 @@ Cakupan sedikit di bawah nominal; dugaan penyebab (belum diuji): drift naik anta
 
 **Catatan jujur**
 - Noise per menu-hari tinggi (simpangan baku kebutuhan 3 hari sekitar 36% dari rata-ratanya); dugaan kami sebagian besar error berasal dari fluktuasi acak data simulasi, bukan dari kelemahan model (belum dibuktikan).
-- Ridge DS dry-run yang dilaporkan DS (MAE 9,53 / RMSE 12,45) tidak dapat direproduksi dari CSV dengan prosedur notebook;
-  replikasi memberi angka pada tabel di atas.
+- Ridge DS dry-run (MAE 9,53 / RMSE 12,45) **berhasil direproduksi persis**. Ia memakai 11 fitur kalender/lag/rolling (`shift(1)`)
+  ditambah one-hot `menu_id`; tanpa one-hot hasilnya 10,61 / 13,61 (identitas menu menyumbang ±1 unit MAE). Skor CV-nya (8,96) sedikit
+  lebih baik daripada baseline 14 hari (9,11) tetapi selisihnya kecil dibanding variasi antar-lipatan, dan model ini bergantung pada
+  fitur DS dan identitas menu, sehingga tidak dipakai untuk layanan satu-menu.
 - Model dilatih ulang pada seluruh data berlabel untuk artefak produksi; metrik di atas berasal dari model yang dilatih pada train saja.
 """
     path.parent.mkdir(parents=True, exist_ok=True)
