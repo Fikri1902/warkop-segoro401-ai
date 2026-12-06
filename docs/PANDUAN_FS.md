@@ -9,7 +9,7 @@ Pertanyaan: Adyatma (AE).
 Satu layanan web (FastAPI, dibungkus Docker) dengan 3 fungsi: prediksi permintaan 3 hari per menu, usulan restok (Smart Stock Advisor), dan penjelasan AI berbahasa Indonesia. **Backend kalian yang memanggilnya** (bukan browser). Layanan tidak punya database; semua data dikirim lewat request.
 
 ## 2. Deploy (± 15 menit)
-Syarat: akses ke repo private ini (minta undangan collaborator ke Adyatma) dan platform yang bisa menjalankan **Docker**.
+Syarat: platform yang bisa menjalankan **Docker**. Repo ini **publik** (https://github.com/Fikri1902/warkop-segoro401-ai), jadi bisa langsung dihubungkan atau di-clone tanpa undangan.
 
 1. Hubungkan repo ke platform pilihan. `Dockerfile` ada di akar repo, membaca variabel `PORT`, dan tidak butuh perintah build/start tambahan.
    * **Render:** *New → Blueprint* → pilih repo (`render.yaml` sudah ada) atau *New → Web Service → Docker*. Instance gratis tersedia, tetapi Render meminta verifikasi kartu dan instance **tidur setelah ±15 menit idle** (bangun ±1 menit).

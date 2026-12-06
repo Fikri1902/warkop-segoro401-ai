@@ -9,7 +9,7 @@ Target: layanan dapat diakses online oleh backend FS, terdokumentasi di Swagger,
 ## 1. Render (instance gratis, Docker)
 Batas instance gratis menurut dokumentasi Render: tidur setelah 15 menit tanpa trafik (bangun ±1 menit saat ada request), 750 jam instance per bulan, satu instance, dapat di-restart kapan saja. Layanan ini memakai ±160 MB RAM saat diberi beban (diukur lokal).
 
-1. Siapkan repo GitHub **private** berisi isi folder `ae-service/` (tanpa `.env`, sudah di-gitignore).
+1. Repo GitHub: https://github.com/Fikri1902/warkop-segoro401-ai (publik; isi folder `ae-service/`, tanpa `.env` yang di-gitignore). Pastikan **tidak ada rahasia** yang di-commit; kunci hanya di environment platform.
 2. Daftar/login di render.com dengan akun GitHub → **New → Blueprint** → pilih repo → Render membaca `render.yaml`.
 3. Saat diminta, isi dua rahasia: `SERVICE_API_KEY` (string acak ≥ 32 karakter; dipakai backend FS di header `X-API-Key`) dan `GEMINI_API_KEY`.
 4. Tunggu build selesai (menit pertama paling lama) → buka `https://<nama-service>.onrender.com/health` → harus `status: ok`; `/docs` menampilkan Swagger.
